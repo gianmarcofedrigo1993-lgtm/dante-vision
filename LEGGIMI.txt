@@ -1,0 +1,16 @@
+DANTE VISION — VERSIONE 0.2
+
+NOVITÀ
+- Simulazione cromatica canina aggiornata (approssimazione illustrativa).
+- Nuovo cursore per regolare l'intensità del filtro.
+- Rendering della fotocamera alleggerito per iPhone (massimo 24 fps e 720 px sul lato maggiore).
+- Cache offline aggiornata.
+
+INSTALLAZIONE SU IPHONE (SENZA MAC)
+1. Pubblica la cartella dante_vision su un hosting statico HTTPS (ad esempio GitHub Pages).
+2. Apri l'indirizzo del sito con Safari su iPhone.
+3. Tocca Condividi > Aggiungi alla schermata Home.
+4. Conferma con Aggiungi e apri Dante Vision dalla nuova icona.
+
+NOTA IMPORTANTE
+La fotocamera richiede HTTPS e il permesso di Safari. La simulazione riguarda solo i colori: non ricostruisce in modo scientifico tutta la vista del cane.

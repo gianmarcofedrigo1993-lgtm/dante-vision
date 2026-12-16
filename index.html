@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b32">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dante Vision">
+  <meta name="description" content="Scopri una simulazione di come un cane percepisce i colori.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Dante Vision</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101b32; --panel:#192944; --blue:#65b8ff; --text:#f4f7fb; --muted:#a9b8cb; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); background:radial-gradient(circle at 50% 0%,#203b60 0,#101b32 48%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:620px; margin:0 auto; padding:24px 0 32px }
+    header { text-align:center; padding:12px 0 22px }
+    .mark { width:64px;height:64px;margin:0 auto 12px;border-radius:22px;background:linear-gradient(145deg,#8bd2ff,#347bc4);display:grid;place-items:center;font-size:34px;box-shadow:0 10px 32px #0005 }
+    h1 { margin:0; letter-spacing:.12em; font-size:25px }
+    .tag { margin:8px 0 0;color:var(--muted);font-size:11px;letter-spacing:.16em }
+    .intro { color:#d5e0ed; text-align:center; font-size:14px; line-height:1.5; margin:0 auto 20px; max-width:440px }
+    .viewer { background:#091322; border:1px solid #314763; border-radius:22px; overflow:hidden; position:relative; aspect-ratio:4/5; display:grid;place-items:center; }
+    video, canvas { width:100%;height:100%;object-fit:cover; }
+    video { display:none }
+    canvas { display:none }
+    .placeholder { padding:28px;text-align:center;color:var(--muted);line-height:1.5 }
+    .placeholder strong { display:block;color:#fff;font-size:18px;margin-bottom:8px }
+    .controls { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px }
+    button, .upload { border:0;border-radius:14px;padding:14px 12px;font-weight:650;font-size:14px;text-align:center;cursor:pointer }
+    button.primary { background:var(--blue);color:#08203a }
+    button.secondary, .upload { background:#263c59;color:#f4f7fb;border:1px solid #3b5574 }
+    button:disabled { opacity:.45 }
+    .mode { display:flex;gap:8px;margin-top:12px }
+    .mode button { flex:1;padding:11px 8px;background:#1a2b45;color:#dce8f5;border:1px solid #344d6d }
+    .mode button.active { background:#d8edff;color:#10243b;border-color:#d8edff }
+    .intensity { margin-top:14px;padding:13px 14px;background:#192944;border:1px solid #2d4565;border-radius:15px }
+    .intensity-head { display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#dce8f5;margin-bottom:9px }
+    input[type=range] { width:100%;accent-color:#65b8ff }
+    .note { background:#192944;border:1px solid #2d4565;border-radius:16px;padding:14px;margin-top:16px;font-size:12px;line-height:1.5;color:#b9c9dc }
+    .note strong { color:#fff }
+    .foot { text-align:center;color:#8296af;font-size:11px;margin-top:18px }
+    input[type=file] { display:none }
+    .viewer video { position:absolute;inset:0;visibility:hidden }
+    .viewer canvas { position:absolute;inset:0 }
+    .placeholder { position:relative;z-index:1 }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mark" aria-hidden="true">🐾</div>
+    <h1>DANTE VISION</h1>
+    <p class="tag">SEE THE WORLD THROUGH A DOG'S EYES</p>
+  </header>
+  <p class="intro">Punta la fotocamera e scopri una simulazione semplificata dei colori percepiti da un cane.</p>
+
+  <section class="viewer" aria-label="Anteprima fotocamera">
+    <div class="placeholder" id="placeholder">
+      <strong>Il mondo, visto da Dante</strong>
+      Avvia la fotocamera oppure scegli una foto dalla libreria.
+    </div>
+    <video id="video" playsinline muted></video>
+    <canvas id="canvas"></canvas>
+  </section>
+
+  <div class="controls">
+    <button class="primary" id="start">Attiva fotocamera</button>
+    <label class="upload" for="photo">Scegli una foto</label>
+    <input id="photo" type="file" accept="image/*">
+  </div>
+  <div class="mode" aria-label="Modalità di visualizzazione">
+    <button id="human" class="active">Visione umana</button>
+    <button id="dog">Visione di Dante</button>
+  </div>
+  <div class="intensity">
+    <div class="intensity-head"><label for="strength">Intensità simulazione</label><strong id="strengthValue">100%</strong></div>
+    <input id="strength" type="range" min="0" max="100" value="100" step="5">
+  </div>
+  <div class="note">
+    <strong>Cosa cambia nella visione di Dante?</strong><br>
+    I cani hanno una visione dei colori dicromatica: percepiscono meglio le tonalità blu e gialle e distinguono meno le sfumature tra rosso e verde. La modalità canina di questa app è una simulazione cromatica illustrativa, non una ricostruzione scientifica esatta. Non riproduce olfatto, movimento, nitidezza o visione notturna.
+  </div>
+  <p class="foot">DANTE VISION · VERSIONE 0.2</p>
+</main>
+<script>
+(() => {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const placeholder = document.getElementById('placeholder');
+  const start = document.getElementById('start');
+  const photoInput = document.getElementById('photo');
+  const humanBtn = document.getElementById('human');
+  const dogBtn = document.getElementById('dog');
+  const strength = document.getElementById('strength');
+  const strengthValue = document.getElementById('strengthValue');
+  let stream = null, image = null, mode = 'human', raf = null;
+  let lastFrame = 0;
+  const frameInterval = 1000 / 24;
+
+  function showCanvas() {
+    placeholder.style.display = 'none';
+    canvas.style.display = 'block';
+  }
+  function setMode(next) {
+    mode = next;
+    humanBtn.classList.toggle('active', mode === 'human');
+    dogBtn.classList.toggle('active', mode === 'dog');
+    if (image) drawImage();
+  }
+  function transform(data) {
+    // Approssimazione dicromatica: riduce la separazione rosso/verde,
+    // mantenendo più evidente l'asse blu-giallo. Non è un modello clinico.
+    const amount = Number(strength.value) / 100;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i+1], b = data[i+2];
+      const dogR = 0.567 * r + 0.433 * g;
+      const dogG = 0.558 * r + 0.442 * g;
+      const dogB = 0.242 * g + 0.758 * b;
+      data[i]   = r + (dogR - r) * amount;
+      data[i+1] = g + (dogG - g) * amount;
+      data[i+2] = b + (dogB - b) * amount;
+    }
+  }
+  function fitCanvas(w, h) {
+    const maxSide = 720, scale = Math.min(1, maxSide / Math.max(w,h));
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+  }
+  function drawSource(source, w, h) {
+    fitCanvas(w,h);
+    ctx.drawImage(source,0,0,canvas.width,canvas.height);
+    if (mode === 'dog') {
+      const frame = ctx.getImageData(0,0,canvas.width,canvas.height);
+      transform(frame.data);
+      ctx.putImageData(frame,0,0);
+    }
+    showCanvas();
+  }
+  function drawImage() {
+    if (image) drawSource(image,image.naturalWidth,image.naturalHeight);
+  }
+  function renderVideo(timestamp = 0) {
+    if (!stream) return;
+    if (video.readyState >= 2 && timestamp - lastFrame >= frameInterval) {
+      drawSource(video,video.videoWidth,video.videoHeight);
+      lastFrame = timestamp;
+    }
+    raf = requestAnimationFrame(renderVideo);
+  }
+  start.addEventListener('click', async () => {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        alert('La fotocamera richiede che Dante Vision sia aperta da un indirizzo HTTPS in Safari.');
+        return;
+      }
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      video.srcObject = stream;
+      video.style.display = 'block';
+      canvas.style.display = 'none';
+      image = null;
+      await video.play();
+      if (raf) cancelAnimationFrame(raf);
+      renderVideo();
+      start.textContent = 'Riavvia fotocamera';
+    } catch (e) {
+      alert('Non riesco ad aprire la fotocamera. Controlla i permessi di Safari e riprova.');
+    }
+  });
+  photoInput.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    video.pause(); video.srcObject = null; video.style.display = 'none';
+    const url = URL.createObjectURL(file);
+    image = new Image();
+    image.onload = () => { drawImage(); URL.revokeObjectURL(url); };
+    image.src = url;
+  });
+  humanBtn.addEventListener('click', () => setMode('human'));
+  dogBtn.addEventListener('click', () => setMode('dog'));
+  strength.addEventListener('input', () => {
+    strengthValue.textContent = `${strength.value}%`;
+    if (image) drawImage();
+  });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
